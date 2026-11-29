@@ -3,6 +3,8 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 
-# Данные и модели не храним в git
+# Данные и промежуточные модели не храним в git.
+# В репозитории только файл, без которого страница не считает вероятность.
 data/
-models/
+models/*
+!models/predict_context.joblib
