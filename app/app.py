@@ -108,38 +108,18 @@ def forecast_day(origin: str, dest: str, day, carrier: str) -> pd.DataFrame:
 
 
 def hour_chart(frame: pd.DataFrame, hour: int) -> alt.Chart:
-    shown = frame.copy()
-    shown["метка"] = shown["час"].map(lambda value: f"{int(value):02d}")
-    order = [f"{value:02d}" for value in range(23, -1, -1)]
-    axis = alt.Axis(
-        labelAngle=0,
-        labelAlign="right",
-        labelFontSize=13,
-        labelPadding=6,
-        labelOverlap=False,
-        titlePadding=12,
-    )
-    y = alt.Y("метка:N", title="Час вылета", sort=order, axis=axis)
-    x = alt.X("вероятность:Q", title="Вероятность, %", scale=alt.Scale(domain=[0, 100]))
     line = (
-        alt.Chart(shown)
-        .mark_line(color="#3d6f8a", point=alt.OverlayMarkDef(color="#3d6f8a", size=50))
+        alt.Chart(frame)
+        .mark_line(color="#3d6f8a", point=alt.OverlayMarkDef(color="#3d6f8a", size=40))
         .encode(
-            x=x,
-            y=y,
-            tooltip=[
-                alt.Tooltip("метка:N", title="Час"),
-                alt.Tooltip("вероятность:Q", title="Вероятность, %"),
-            ],
+            x=alt.X("час:O", title="Час вылета", sort=list(range(24))),
+            y=alt.Y("вероятность:Q", title="Вероятность, %", scale=alt.Scale(domain=[0, 100])),
+            tooltip=[alt.Tooltip("час:O", title="Час"), alt.Tooltip("вероятность:Q", title="Вероятность, %")],
         )
     )
-    chosen = shown[shown["час"] == hour]
-    mark = (
-        alt.Chart(chosen)
-        .mark_circle(size=160, color="#c46b4a")
-        .encode(y=alt.Y("метка:N", sort=order), x="вероятность:Q")
-    )
-    return (line + mark).properties(height=520)
+    chosen = frame[frame["час"] == hour]
+    mark = alt.Chart(chosen).mark_circle(size=140, color="#c46b4a").encode(x="час:O", y="вероятность:Q")
+    return line + mark
 
 
 st.set_page_config(page_title="Опоздает ли рейс", layout="centered")
