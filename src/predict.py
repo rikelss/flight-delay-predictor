@@ -12,13 +12,44 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from train_lightgbm import CATEGORIES, FEATURES, MODELS, NUMBERS
-
 ROOT = Path(__file__).resolve().parents[1]
 INTERIM = ROOT / "data" / "interim"
 WEATHER = ROOT / "data" / "raw" / "weather"
 FLIGHTS = INTERIM / "flights"
+MODELS = ROOT / "models"
 CONTEXT = MODELS / "predict_context.joblib"
+
+# Те же поля, что при обучении. Не импортируем train_lightgbm:
+# вместе с ним на сайт поднимаются графики и весь учебный код.
+CATEGORIES = [
+    "carrier",
+    "Origin",
+    "Dest",
+    "DayOfWeek",
+    "dep_hour",
+    "origin_weather_code",
+    "dest_weather_code",
+]
+NUMBERS = [
+    "Distance",
+    "origin_late_n",
+    "origin_late_rate",
+    "dest_late_n",
+    "dest_late_rate",
+    "route_late_n",
+    "route_late_rate",
+    "origin_temp_c",
+    "origin_precip_mm",
+    "origin_wind_kmh",
+    "origin_gust_kmh",
+    "origin_cloud_pct",
+    "dest_temp_c",
+    "dest_precip_mm",
+    "dest_wind_kmh",
+    "dest_gust_kmh",
+    "dest_cloud_pct",
+]
+FEATURES = CATEGORIES + NUMBERS
 WEATHER_NOTE = "Погода здесь средняя для этого месяца и часа по архиву 2025–2026, не прогноз."
 
 RAW_WEATHER = {
