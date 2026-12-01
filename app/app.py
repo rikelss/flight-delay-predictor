@@ -7,9 +7,11 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+_HOUR_WHEEL = components.declare_component("hour_wheel", path=str(Path(__file__).parent / "hour_wheel"))
 
 from predict import WEATHER_NOTE, context, predict_delay
 
@@ -74,39 +76,26 @@ def hour_label(hour: int) -> str:
 def choose_hour(flight: tuple) -> int:
     if "hour" not in st.session_state:
         st.session_state.hour = 18
-    groups = (
-        ("Ночь", range(0, 6)),
-        ("Утро", range(6, 12)),
-        ("День", range(12, 18)),
-        ("Вечер", range(18, 24)),
-    )
     st.markdown("**Час вылета**")
-    for title, hours in groups:
-        st.markdown(
-            f"<div style='margin:0.45rem 0 0.2rem;color:#5c6b73'>{title}</div>",
-            unsafe_allow_html=True,
+    picked = _HOUR_WHEEL(
+        value=int(st.session_state.hour),
+        key="hour_wheel",
+        default=int(st.session_state.hour),
+        height=180,
+    )
+    if picked is not None and int(picked) != int(st.session_state.hour):
+        st.session_state.hour = int(picked)
+        forecast = st.session_state.get("forecast")
+        saved = None if forecast is None or "table" not in forecast else (
+            forecast["origin"],
+            forecast["dest"],
+            forecast["carrier"],
+            forecast["day"],
         )
-        buttons = st.columns(6)
-        for column, hour in zip(buttons, hours):
-            selected = hour == st.session_state.hour
-            if column.button(
-                f"{hour:02d}:00",
-                key=f"hour-{hour}",
-                type="primary" if selected else "secondary",
-                use_container_width=True,
-            ):
-                st.session_state.hour = hour
-                forecast = st.session_state.get("forecast")
-                saved = None if forecast is None or "table" not in forecast else (
-                    forecast["origin"],
-                    forecast["dest"],
-                    forecast["carrier"],
-                    forecast["day"],
-                )
-                if saved == flight:
-                    forecast["hour"] = hour
-                st.rerun()
-    return st.session_state.hour
+        if saved == flight:
+            forecast["hour"] = int(picked)
+        st.rerun()
+    return int(st.session_state.hour)
 
 
 def forecast_day(origin: str, dest: str, day, carrier: str) -> pd.DataFrame:
@@ -119,43 +108,41 @@ def forecast_day(origin: str, dest: str, day, carrier: str) -> pd.DataFrame:
 
 
 def hour_chart(frame: pd.DataFrame, hour: int) -> alt.Chart:
+    shown = frame.copy()
+    shown["метка"] = shown["час"].map(lambda value: f"{int(value):02d}")
+    order = [f"{value:02d}" for value in range(23, -1, -1)]
+    axis = alt.Axis(
+        labelAngle=0,
+        labelAlign="right",
+        labelFontSize=13,
+        labelPadding=6,
+        labelOverlap=False,
+        titlePadding=12,
+    )
+    y = alt.Y("метка:N", title="Час вылета", sort=order, axis=axis)
+    x = alt.X("вероятность:Q", title="Вероятность, %", scale=alt.Scale(domain=[0, 100]))
     line = (
-        alt.Chart(frame)
-        .mark_line(color="#3d6f8a", point=alt.OverlayMarkDef(color="#3d6f8a", size=40))
+        alt.Chart(shown)
+        .mark_line(color="#3d6f8a", point=alt.OverlayMarkDef(color="#3d6f8a", size=50))
         .encode(
-            x=alt.X("час:O", title="Час вылета", sort=list(range(24))),
-            y=alt.Y("вероятность:Q", title="Вероятность, %", scale=alt.Scale(domain=[0, 100])),
-            tooltip=[alt.Tooltip("час:O", title="Час"), alt.Tooltip("вероятность:Q", title="Вероятность, %")],
+            x=x,
+            y=y,
+            tooltip=[
+                alt.Tooltip("метка:N", title="Час"),
+                alt.Tooltip("вероятность:Q", title="Вероятность, %"),
+            ],
         )
     )
-    chosen = frame[frame["час"] == hour]
-    mark = alt.Chart(chosen).mark_circle(size=140, color="#c46b4a").encode(x="час:O", y="вероятность:Q")
-    return line + mark
+    chosen = shown[shown["час"] == hour]
+    mark = (
+        alt.Chart(chosen)
+        .mark_circle(size=160, color="#c46b4a")
+        .encode(y=alt.Y("метка:N", sort=order), x="вероятность:Q")
+    )
+    return (line + mark).properties(height=520)
 
 
 st.set_page_config(page_title="Опоздает ли рейс", layout="centered")
-st.markdown(
-    """
-    <style>
-    [data-testid="stHorizontalBlock"]:has(button) {
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        gap: 0.35rem !important;
-    }
-    [data-testid="stHorizontalBlock"]:has(button) [data-testid="stColumn"] {
-        min-width: 0 !important;
-        flex: 1 1 0 !important;
-        width: auto !important;
-    }
-    [data-testid="stHorizontalBlock"]:has(button) button {
-        padding: 0.4rem 0.15rem !important;
-        font-size: 0.85rem !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 st.title("Опоздает ли рейс")
 st.write("Внутренний рейс по США. Оценка, прилетит ли он на 15 минут позже плана или ещё сильнее.")
 

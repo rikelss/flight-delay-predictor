@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html, body {
+        margin: 0;
+        background: transparent;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .frame {
+        position: relative;
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        user-select: none;
+      }
+      .scroller {
+        height: 180px;
+        width: 46px;
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+      }
+      .scroller::-webkit-scrollbar { display: none; }
+      .pad { height: 72px; }
+      .row {
+        height: 36px;
+        scroll-snap-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+        color: #8b9398;
+      }
+      .row.on {
+        color: #1c2830;
+        font-weight: 600;
+      }
+      .band {
+        position: absolute;
+        left: 50%;
+        top: 72px;
+        width: 92px;
+        height: 36px;
+        transform: translateX(-50%);
+        border-top: 1px solid #d5dbe0;
+        border-bottom: 1px solid #d5dbe0;
+        pointer-events: none;
+      }
+      .suffix {
+        font-size: 22px;
+        color: #1c2830;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-left: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="scroller" id="scroller"></div>
+      <div class="band"></div>
+      <div class="suffix">:00</div>
+    </div>
+    <script src="wheel.js?v=6"></script>
+  </body>
+</html>
